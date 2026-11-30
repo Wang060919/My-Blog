@@ -9,8 +9,9 @@ status: "学习探索"
 stack: ["ESP32", "ESP-IDF"]
 evidence: "上游资料与本地项目结构"
 visual: "esp32-lab"
+featured: false
 upstreamURL: "https://github.com/78/xiaozhi-esp32"
-weight: 2
+weight: 5
 date: 2026-10-17
 ---
 ## 从软件走向设备

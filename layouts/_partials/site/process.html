@@ -1,6 +1,9 @@
 {{ $key := . }}
-<div class="process-strip" aria-label="{{ if eq $key "vanishtrans" }}翻译流程示意{{ else if eq $key "esp32-lab" }}学习方向示意{{ else }}代码结构示意{{ end }}">
- {{ if eq $key "vanishtrans" }}<span><i>01</i> 选取文本</span><b aria-hidden="true">→</b><span><i>02</i> 翻译请求</span><b aria-hidden="true">→</b><span><i>03</i> 继续阅读</span>
+<div class="process-strip" aria-label="{{ if eq $key "vanishtrans" }}翻译流程示意{{ else if eq $key "memories-museum" }}数字展馆流程示意{{ else if eq $key "pi-web" }}工作台协作流程示意{{ else if eq $key "edu-agent" }}学习路径流程示意{{ else if eq $key "esp32-lab" }}学习方向示意{{ else }}代码结构示意{{ end }}">
+ {{ if eq $key "vanishtrans" }}<span><i>01</i> 划词 / 截图 OCR</span><b aria-hidden="true">→</b><span><i>02</i> 并发流式译文</span><b aria-hidden="true">→</b><span><i>03</i> 原位替换 / 记忆复用</span>
+ {{ else if eq $key "memories-museum" }}<span><i>01</i> 上传旧物与讲述</span><b aria-hidden="true">→</b><span><i>02</i> 3D 展柜与展签</span><b aria-hidden="true">→</b><span><i>03</i> 确认发布快照</span>
+ {{ else if eq $key "pi-web" }}<span><i>01</i> 选定工作区与文件</span><b aria-hidden="true">→</b><span><i>02</i> 会话引用协同</span><b aria-hidden="true">→</b><span><i>03</i> 常驻运行交付</span>
+ {{ else if eq $key "edu-agent" }}<span><i>01</i> 学习画像诊断</span><b aria-hidden="true">→</b><span><i>02</i> 课程知识检索</span><b aria-hidden="true">→</b><span><i>03</i> 个性化路径生成</span>
  {{ else if eq $key "esp32-lab" }}<span><i>01</i> 阅读资料</span><b aria-hidden="true">→</b><span><i>02</i> 理解连接</span><b aria-hidden="true">→</b><span><i>03</i> 整理问题</span>
  {{ else }}<span><i>01</i> 接收输入</span><b aria-hidden="true">→</b><span><i>02</i> 发起请求</span><b aria-hidden="true">→</b><span><i>03</i> 输出响应</span>{{ end }}
 </div>

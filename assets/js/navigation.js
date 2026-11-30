@@ -1,7 +1,7 @@
 // Native cross-document transitions: no intercepted links, fetch router or history writes.
 (() => {
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
-  const project = path => path.match(/^\/projects\/(vanishtrans|esp32-lab|ai-chat)\/?$/)?.[1];
+  const project = path => path.match(/^\/projects\/([^/]+)\/?$/)?.[1];
   const listing = path => path === '/' || /^\/projects\/?$/.test(path);
   let clicked;
   document.addEventListener('click', event => {
@@ -65,7 +65,7 @@
     // Offscreen surfaces never fly across the page; use the short ordinary transition.
     if (surface && (restoreOrigin || visible(surface))) {
       name(surface,'project-surface');
-      const art=surface.querySelector('.app-preview,.hardware-preview,.terminal-preview');
+      const art=surface.querySelector('.app-preview,.museum-preview,.workbench-preview,.graph-preview,.hardware-preview,.terminal-preview');
       // Older implementations retain the clipped whole-surface transition.
       if(art && CSS.supports('view-transition-group:nearest')){name(art,'project-art');art.style.viewTransitionGroup='nearest';}
       const title=surface.matches('.project-card') ? surface.querySelector('h3') : document.querySelector('.project-heading h1');

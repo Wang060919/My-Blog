@@ -64,7 +64,12 @@ for (const rule of rules) {
 assert.equal(targets.size, 8, 'Expected eight legacy article redirects');
 assert.equal(sources.size, 16, 'Expected redirects with and without trailing slashes');
 // Personal-site routes and local-only search must survive production asset pruning.
-const personalRoutes = ['projects', 'projects/vanishtrans', 'projects/esp32-lab', 'projects/ai-chat', 'blog', 'about', 'docs', 'archives', 'tags', 'categories', 'search'];
+const projectSlugs = fs.readdirSync('content/projects', { withFileTypes: true })
+  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join('content/projects', entry.name, 'index.md')))
+  .map((entry) => entry.name)
+  .sort();
+assert.ok(projectSlugs.length >= 6, `Expected at least 6 project entries, got ${projectSlugs.length}`);
+const personalRoutes = ['projects', ...projectSlugs.map((slug) => `projects/${slug}`), 'blog', 'about', 'docs', 'archives', 'tags', 'categories', 'search'];
 for (const route of personalRoutes) {
   const html = read(`${route}/index.html`);
   assert.equal((html.match(/<h1(?:\s|>)/g) || []).length, 1, `Expected one H1: ${route}`);
@@ -72,7 +77,7 @@ for (const route of personalRoutes) {
 }
 const searchIndex = JSON.parse(read('search-index.json'));
 assert.equal(searchIndex.filter((item) => item.type === 'blog').length, published, 'Search must include every published article');
-assert.equal(searchIndex.filter((item) => item.type === 'projects').length, 3, 'Search must include the three real project entries');
+assert.equal(searchIndex.filter((item) => item.type === 'projects').length, projectSlugs.length, 'Search must include every real project entry');
 for (const item of searchIndex) {
   assert.ok(['blog', 'projects', 'docs'].includes(item.type), `Unexpected search type: ${item.type}`);
   assert.ok(fs.existsSync(path.join(output, decodeURIComponent(item.permalink), 'index.html')), `Missing search target: ${item.permalink}`);
@@ -93,11 +98,17 @@ for (const selector of ['@view-transition', '::view-transition-group(project-sur
 assert.ok(home.includes('data-project-surface') && home.includes('data-assembly'), 'Missing progressive project illustration hooks');
 assert.ok(home.includes('page-content-ready') && home.includes('blocking=render'), 'Missing native transition render boundary');
 assert.ok(!home.includes('jost-v4-latin-'), 'Personal pages must not preload unused theme fonts');
-for (const hook of ['data-flow=translation', 'data-flow=signal', 'data-flow=request']) {
-  assert.ok(home.includes(hook) || home.includes(hook.replace('=', '="')+'"'), `Missing project flow: ${hook}`);
+for (const hook of ['data-flow=translation', 'data-flow=museum', 'data-flow=workbench']) {
+  assert.ok(home.includes(hook) || home.includes(hook.replace('=', '="')+'"'), `Missing featured project flow: ${hook}`);
 }
-for (const selector of ['.selection-mark', '.signal-packets', '.terminal-output', '::view-transition-group-children(project-surface)']) {
-  assert.ok(css.includes(selector), `Missing project flow style: ${selector}`);
+const espHtml = read('projects/esp32-lab/index.html');
+const aiChatHtml = read('projects/ai-chat/index.html');
+const eduHtml = read('projects/edu-agent/index.html');
+assert.ok(espHtml.includes('data-flow=signal') || espHtml.includes('data-flow="signal"'), 'Missing esp32-lab signal flow');
+assert.ok(aiChatHtml.includes('data-flow=request') || aiChatHtml.includes('data-flow="request"'), 'Missing ai-chat request flow');
+assert.ok(eduHtml.includes('data-flow=graph') || eduHtml.includes('data-flow="graph"'), 'Missing edu-agent graph flow');
+for (const selector of ['.selection-mark', '.signal-packets', '.terminal-output', '.museum-preview', '.workbench-preview', '.graph-preview', '.hero-credentials', '.about-highlights', '::view-transition-group-children(project-surface)']) {
+  assert.ok(css.includes(selector), `Missing project flow or portfolio style: ${selector}`);
 }
 for (const selector of ['.hero-scroll-heading', '.hero-scroll-support', '.hero-wave-scroll', 'data-scroll-inactive']) {
   assert.ok(css.includes(selector), `Missing reversible hero style: ${selector}`);

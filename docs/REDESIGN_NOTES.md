@@ -114,3 +114,12 @@ npm run verify
 本机保存了 90 组代表性计算样式与状态的对比度复核，剔除尚在入场动画中的采样，计算渐变色标及中间值、透明度合成、SVG 显示端和复制按钮的实际背板，并对图下注记采用亮图背景边界。复核范围内普通文字最低约 4.77:1、重要控件图形最低约 4.85:1；ESP32 概念说明约 7.1–9.2:1，暗色默认复制图标约 9.04:1。这是变更区域的代表性检查，不代表所有页面、图像位置和交互状态均已通过完整可访问性认证。手机为视口模拟，未做真机或系统级减少动态偏好的新一轮测试。
 
 原文件保存在任务目录 `dark-palette-baseline/`，计算样式、对比度数据和变化清单位于 `dark-palette-evidence/` 与 `dark-palette-change-manifest.json`。没有录屏、Library 上传、Git 推送或线上部署。电脑本机继续通过 `http://localhost:1420/` 查看。
+
+## 2026-12-01 代表作、个人背书与实战写作升级
+
+沿用既有暖白 / 中性炭黑双主题、蓝色波浪首屏、原生 MPA View Transitions 与零外部动画依赖原则，完成内容与展示结构升级：
+
+- **代表作分层与专属交互示意**：首页顶部 Showcase 与「01 / SELECTED WORK」1 大 2 小展位升级为 `featured: true` 的三项主力作品（VanishTrans v0.1.6、拾物馆 Memories Museum、PI WEB `@wang060919/pi-web`），分别为《拾物馆》（六格胡桃木 3D 展柜 + 展签聚焦）与 `PI WEB`（工作区文件树一键引用 + Agent 会话）新增 HTML/CSS/SVG 双主题交互示意与有限步进微动效；`/projects/` 全部作品页补充 `EduAgent`（中国软件杯 A3 赛题）并完整保留 `esp32-lab` 与 `ai-chat` 旧路由不破链。
+- **首页定位与关于页背书**：首屏更新为 AI Native / Agent 工程定位并加入精炼荣誉与社区实践条带；`/about/` 补充教育背景、竞赛荣誉（WaytoAGI 1024 郑州站优秀作品奖、蓝桥杯省二等）、社区组织经历（WaytoAGI 郑州站联合组织者、圆方智谷 OPC 社区创始团队）以及 GitHub / npm / Gitee 入口。
+- **新增 5 篇原创实战文章**：补充多 Agent 目录架构（`arch-linux-ai-workspace-five-domains`）、多 Agent 协同与 AI 前端复盘（`multi-agent-workflow-and-ai-frontend-practice`）、FlagOS Triton 多芯片算子排错（`flagos-triton-multi-chip-kernel-notes`）、《拾物馆》48 小时黑客松复盘（`memories-museum-hackathon-3d-retrospective`）与 AI 新手极简上手指南（`practical-ai-onboarding-guide-for-beginners`）；历史文章 URL 与 `static/_redirects` 16 条 301 规则保持原样。
+- **工程解耦与校验更新**：`navigation.js` 解除旧项目 slug 硬编码并支持全部 6 类预览面的共享元素转场；`verify-build.js` 扩展校验全部 6 个项目路由、搜索索引与生产 CSS 选择器。

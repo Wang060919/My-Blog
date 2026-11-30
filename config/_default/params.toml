@@ -1,6 +1,6 @@
 # Hugo
 title = "Wang — 作品与记录"
-description = "Wang的技术博客，分享 Hugo、Docker、Web 开发、AI 工具与服务器运维实践，记录配置、部署和问题排查经验。"
+description = "Wang（王士榜）的个人主页与技术博客，分享 AI 应用开发、Agent 工程、开源软件、全栈交互与 Linux 运维实践。"
 images = ["cover.png"]
 
 # Main content sections used by Doks layout logic
@@ -139,7 +139,7 @@ mathEngine = "KaTeX" # "KaTeX" (default) or "MathJax"
   type = "Person"
   logo = "favicon-512x512.png"
   name = "Wang"
-  sameAs = ["https://github.com/Wang060919"]
+  sameAs = ["https://github.com/Wang060919", "https://www.npmjs.com/package/@wang060919/pi-web", "https://gitee.com/luofengwuqi/edu-agent"]
   images = ["cover.png"]
   article = []
   newsArticle = []
