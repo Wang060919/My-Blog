@@ -20,6 +20,7 @@ const purgecss = purgeCSSPlugin({
         'data-scrolled',
         'data-closing',
         'data-scroll-inactive',
+        'data-gl',
         'aria-expanded',
         'aria-selected',
         'aria-pressed',
@@ -40,6 +41,7 @@ const purgecss = purgeCSSPlugin({
     safelist: [
         /^view-transition/,
         /^contribution-/,
+        /^story-/,
         'data-vt-active',
         'filter-empty',
         'search-error-links',

@@ -1,0 +1,212 @@
+// Scroll-driven WebGL2 story replacing the homepage wave + showcase hero.
+.personal-site {
+  .story {
+    position: relative;
+    background: var(--paper);
+  }
+
+  .story-stage {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    margin-bottom: -100svh;
+    overflow: hidden;
+    pointer-events: none;
+    // Static warm-paper + soft blue gradient poster shown before WebGL2 or as fallback.
+    background:
+      radial-gradient(ellipse 80% 45% at 50% 88%, color-mix(in srgb, var(--accent) 18%, transparent), transparent 72%),
+      linear-gradient(180deg, var(--paper) 58%, color-mix(in srgb, var(--accent) 14%, var(--paper)) 100%);
+  }
+
+  .story-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    transition: opacity .5s ease;
+  }
+
+  .story[data-gl="on"] .story-canvas {
+    opacity: 1;
+  }
+
+  .story-act {
+    position: relative;
+    z-index: 1;
+  }
+
+  .story-act[data-act="intro"] {
+    height: 190svh;
+  }
+
+  .story-act[data-act="vanishtrans"] {
+    height: 260svh;
+  }
+
+  .story-copy {
+    position: sticky;
+    top: 0;
+    height: 100svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .story-copy-intro {
+    justify-content: flex-start;
+    padding-top: clamp(72px, 10vh, 110px);
+    pointer-events: none;
+
+    .hero-copy {
+      pointer-events: auto;
+    }
+  }
+
+  .story-scroll-hint {
+    margin: 26px auto 0;
+    font-size: 11px;
+    letter-spacing: .16em;
+    color: var(--muted);
+    opacity: .78;
+
+    span {
+      display: inline-block;
+      margin-left: 4px;
+    }
+  }
+
+  .story-copy-caption {
+    justify-content: flex-end;
+    padding-bottom: clamp(48px, 9vh, 88px);
+    pointer-events: none;
+  }
+
+  .story-frame {
+    position: absolute;
+    left: 10%;
+    right: 10%;
+    top: 22%;
+    height: 26%;
+    pointer-events: none;
+  }
+
+  .story-caption {
+    position: relative;
+    z-index: 2;
+    pointer-events: auto;
+    max-width: 640px;
+
+    .eyebrow {
+      margin-bottom: 14px;
+      color: var(--accent);
+    }
+
+    h2 {
+      font-size: clamp(28px, 3.6vw, 44px);
+      font-weight: 600;
+      letter-spacing: -.03em;
+      line-height: 1.28;
+      margin-bottom: 14px;
+    }
+
+    p:not(.eyebrow) {
+      margin: 0 0 18px;
+      max-width: 44ch;
+      font-size: 15px;
+      line-height: 1.8;
+      color: var(--muted);
+    }
+  }
+
+  // Fallback / reduced-motion collapsed presentation.
+  .story[data-gl="off"] {
+    .story-stage,
+    .story-frame,
+    .story-scroll-hint {
+      display: none;
+    }
+
+    .story-act {
+      height: auto;
+      min-height: auto;
+    }
+
+    .story-copy {
+      position: static;
+      height: auto;
+      padding-block: 64px;
+    }
+
+    .story-copy-intro {
+      padding-top: clamp(48px, 6vw, 84px);
+    }
+
+    .story-copy-caption {
+      border-top: 1px solid var(--line);
+    }
+  }
+}
+
+@media (max-width: 767px) {
+  .personal-site {
+    .story-copy-intro {
+      padding-top: clamp(64px, 9vh, 88px);
+    }
+
+    .story-frame {
+      left: 4%;
+      right: 4%;
+      top: 16%;
+      height: 18%;
+    }
+
+    .story-copy-caption {
+      padding-bottom: clamp(32px, 6vh, 56px);
+    }
+
+    .story-caption {
+      h2 {
+        font-size: clamp(24px, 6.8vw, 32px);
+      }
+
+      p:not(.eyebrow) {
+        font-size: 14px;
+      }
+    }
+
+    .story[data-gl="off"] .story-copy {
+      padding-block: 48px;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .personal-site .story {
+    .story-stage,
+    .story-frame,
+    .story-scroll-hint {
+      display: none;
+    }
+
+    .story-act {
+      height: auto;
+      min-height: auto;
+    }
+
+    .story-copy {
+      position: static;
+      height: auto;
+      padding-block: 56px;
+    }
+
+    .story-copy-caption {
+      border-top: 1px solid var(--line);
+    }
+  }
+}
+
+@media (max-width: 360px), (max-height: 720px) {
+  .personal-site .story-scroll-hint {
+    display: none;
+  }
+}
