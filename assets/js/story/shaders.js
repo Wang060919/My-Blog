@@ -125,7 +125,8 @@ void main() {
   float halo = exp(-headDist * 9.) * gather * .45;
   col = mix(col, vec3(.62, .76, .93), halo);
 
-  o = vec4(sat3(col), 1.);
+  float lineGap = smoothstep(px * 3., px * 9., d);
+  o = vec4(sat3(col), waterMask * (1. - gather) * lineGap);
 }
 `;
 
@@ -216,44 +217,77 @@ void main() {
   col = mix(col, vec3(.22, .45, .80), caretMask);
   col = mix(col, vec3(.29, .45, .62), ulMask * .85);
 
-  o = vec4(sat3(col), 1.);
+  float smokeA = gSrc * (1. - ageA) * smoothstep(0., .06, ageA) * smoothstep(0., .05, disA);
+  float smokeB = gDst * (1. - ageB) * smoothstep(0., .06, ageB) * smoothstep(0., .15, formB);
+  float mask = sat((smokeA + smokeB) * 1.6) * (1. - sat(max(solidA, solidB) * 4.));
+  o = vec4(sat3(col), mask);
 }
 `;
 
 export const COMPOSITE = `
-uniform sampler2D uA, uB;
-uniform float uK, uDir;
+uniform sampler2D uA, uB, uGlyphs;
+uniform float uK, uDir, uGlyphCount, uAscii, uMouseOn, uDpr;
+uniform vec2 uCell, uMouse;
+const vec3 PAPER = vec3(.985, .977, .965);
+
+vec4 sceneAt(vec2 uv, out float seamD) {
+  seamD = 1e3;
+  if (uK <= 0.) return texture(uA, uv);
+  float ar = uRes.x / uRes.y;
+  float wobble = (fbm(vec2(uv.y * 4.5, uTime * .35)) - .5) * .055;
+  float s = (uDir >= 0. ? mix(-.15, 1.15, uK) : mix(1.15, -.15, uK)) + wobble;
+  float dx = uv.x - s;
+  seamD = dx;
+  float band = exp(-abs(dx) * ar * 30.);
+  vec2 ruv = vec2(clamp(uv.x - sign(dx) * band * .012, 0., 1.), uv.y);
+  float pickB = smoothstep(1.5 / uRes.x, -1.5 / uRes.x, dx * sign(uDir + .5));
+  return mix(texture(uA, ruv), texture(uB, ruv), pickB);
+}
 
 void main() {
-  vec3 col;
-  if (uK <= 0.) {
-    col = texture(uA, vUv).rgb;
-  } else {
-    float ar = uRes.x / uRes.y;
-    float wobble = (fbm(vec2(vUv.y * 4.5, uTime * .35)) - .5) * .055;
-    float s = (uDir >= 0. ? mix(-.15, 1.15, uK) : mix(1.15, -.15, uK)) + wobble;
-    float dx = vUv.x - s;
+  float ar = uRes.x / uRes.y;
+  float env = sin(3.14159265 * sat(uK));
+  float seamD, seamC;
+  vec4 s = sceneAt(vUv, seamD);
+  vec3 col = s.rgb;
 
-    float band = exp(-abs(dx) * ar * 30.);
-    vec2 ruv = vec2(clamp(vUv.x - sign(dx) * band * .012, 0., 1.), vUv.y);
-    float pickB = smoothstep(1.5 / uRes.x, -1.5 / uRes.x, dx * sign(uDir + .5));
-    vec3 colA = texture(uA, ruv).rgb;
-    vec3 colB = texture(uB, ruv).rgb;
-    col = mix(colA, colB, pickB);
+  vec2 frag = vUv * uRes;
+  vec2 cellId = floor(frag / uCell);
+  vec2 cellUv = fract(frag / uCell);
+  vec2 cuv = (cellId + .5) * uCell / uRes;
+  vec4 sc = sceneAt(cuv, seamC);
 
-    float env = sin(3.14159265 * sat(uK));
-    float glow = exp(-abs(dx) * ar * 55.) * env;
+  float seamMask = uK > 0. ? exp(-abs(seamC) * ar * 9.) * env : 0.;
+  float mask = sat(max(sc.a, seamMask)) * uAscii;
+  float dev = sat(dot(PAPER - sc.rgb, vec3(.333)) * 3.2 + length(sc.rgb - PAPER) * 1.2);
+  float level = sat(dev * .8 + mask * .2);
+
+  float amb = smoothstep(.56, .86, fbm(cellId * vec2(.07, .11) + vec2(0., -uTime * .18)));
+  float lens = uMouseOn * exp(-length(frag - uMouse) / (150. * uDpr));
+  float ambLevel = sat(amb * .45 + lens * .55);
+
+  float lvl = mask > .02 ? level : ambLevel;
+  float flick = step(.985, hash12(cellId + floor(uTime * 8.)));
+  float idx = clamp(floor(lvl * (uGlyphCount - 1.) + .5 + flick), 0., uGlyphCount - 1.);
+  float g = texture(uGlyphs, vec2((idx + cellUv.x) / uGlyphCount, cellUv.y)).r;
+
+  vec3 base = mix(PAPER, sc.rgb, .22);
+  vec3 inkC = mix(vec3(.43, .60, .78), vec3(.18, .34, .54), dev);
+  col = mix(col, mix(base, inkC, g), mask);
+
+  float ambAlpha = (amb * .07 + lens * .38) * (1. - mask) * uAscii;
+  col = mix(col, mix(vec3(.40, .45, .50), vec3(.24, .45, .75), lens), g * ambAlpha);
+
+  if (uK > 0.) {
+    float glow = exp(-abs(seamD) * ar * 55.) * env;
     col = mix(col, vec3(.36, .56, .82), sat(glow * .78));
-
-    float core = smoothstep(2. / uRes.x, 0., abs(dx)) * env;
+    float core = smoothstep(2. / uRes.x, 0., abs(seamD)) * env;
     col = mix(col, vec3(1.), core * .85);
   }
 
-  // Gentle vignette (<=7%) and subtle 24fps film grain.
   vec2 vc = vUv - .5;
   col *= 1. - dot(vc, vc) * .12;
   col += (hash12(floor(vUv * uRes) + floor(uTime * 24.) * 13.1) - .5) * .018;
-
   o = vec4(sat3(col), 1.);
 }
 `;

@@ -14,6 +14,26 @@ const PLAY = {
 };
 const TRANS = 900;
 
+const RAMP = ' .:-=+*#%@';
+
+function buildGlyphs() {
+  const cw = 48, ch = 80;
+  const canvas = document.createElement('canvas');
+  canvas.width = RAMP.length * cw;
+  canvas.height = ch;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff';
+  ctx.font = '600 64px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  for (let i = 0; i < RAMP.length; i++) {
+    ctx.fillText(RAMP[i], i * cw + 24, 42);
+  }
+  return canvas;
+}
+
 function typesetPair(story, source, target, maxTex) {
   const stack = getComputedStyle(story).getPropertyValue('--heading-font').trim()
     || '"Noto Serif CJK SC", "Source Han Serif SC", Georgia, serif';
@@ -127,6 +147,10 @@ export function initStory(reduced) {
 
   const targetA = glr.target();
   const targetB = glr.target();
+  const glyphTex = glr.texture();
+  const uploadGlyphs = () => { if (!disposed) glyphTex.upload(buildGlyphs()); };
+  uploadGlyphs();
+  document.fonts?.ready.then(uploadGlyphs);
 
   const SCENES = {
     intro: {
@@ -199,6 +223,7 @@ export function initStory(reduced) {
 
   let H = stage.clientHeight || innerHeight;
   let cw = 1, ch = 1;
+  let dprUsed = 1, cellW = 9, cellH = 15;
   let scale = 1;
 
   const measure = () => {
@@ -211,9 +236,12 @@ export function initStory(reduced) {
       act.snap = act.top - header;
       act.def?.resize(act.state);
     }
-    const dpr = Math.min(devicePixelRatio || 1, compact.matches ? 1 : 1.5);
-    cw = Math.max(2, Math.round((stage.clientWidth || innerWidth) * dpr));
-    ch = Math.max(2, Math.round(H * dpr));
+    dprUsed = Math.min(devicePixelRatio || 1, compact.matches ? 1 : 1.5);
+    const cell = compact.matches ? [7, 12] : [9, 15];
+    cellW = Math.max(2, Math.round(cell[0] * dprUsed));
+    cellH = Math.max(2, Math.round(cell[1] * dprUsed));
+    cw = Math.max(2, Math.round((stage.clientWidth || innerWidth) * dprUsed));
+    ch = Math.max(2, Math.round(H * dprUsed));
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
@@ -235,12 +263,21 @@ export function initStory(reduced) {
   });
 
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
+  const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
+  let mouseOn = 0, mouseOnTarget = 0;
   const onMove = e => {
     if (!fine.matches) return;
     ptr.tx = (e.clientX / Math.max(innerWidth, 1)) * 2 - 1;
     ptr.ty = 1 - (e.clientY / Math.max(innerHeight, 1)) * 2;
+    const rect = stage.getBoundingClientRect();
+    const mx = (e.clientX - rect.left) / Math.max(rect.width, 1);
+    const my = 1 - (e.clientY - rect.top) / Math.max(rect.height, 1);
+    mouse.tx = mx * cw;
+    mouse.ty = my * ch;
+    mouseOnTarget = 1;
   };
   addEventListener('pointermove', onMove, { passive: true });
+  document.addEventListener('mouseout', e => { if (!e.relatedTarget) mouseOnTarget = 0; });
 
   const findTarget = y => {
     let target = 0;
@@ -332,6 +369,9 @@ export function initStory(reduced) {
 
     ptr.x += (ptr.tx - ptr.x) * 0.08;
     ptr.y += (ptr.ty - ptr.y) * 0.08;
+    mouse.x += (mouse.tx - mouse.x) * 0.18;
+    mouse.y += (mouse.ty - mouse.y) * 0.18;
+    mouseOn += (mouseOnTarget - mouseOn) * 0.08;
 
     const target = findTarget(scrollY);
     if (target !== active) {
@@ -349,6 +389,29 @@ export function initStory(reduced) {
     const time = (now - startTime) * 0.001;
     const uAct = currentU(active, now);
 
+    const drawComposite = (texA, texB, k, d) => {
+      glr.bindTexture(0, texA);
+      glr.bindTexture(1, texB);
+      glr.bindTexture(2, glyphTex.id);
+      compositeProg.use()
+        .f('uRes', cw, ch)
+        .f('uTime', time)
+        .f('uU', uAct)
+        .f('uPointer', ptr.x, ptr.y)
+        .i('uA', 0)
+        .i('uB', 1)
+        .i('uGlyphs', 2)
+        .f('uGlyphCount', RAMP.length)
+        .f('uCell', cellW, cellH)
+        .f('uMouse', mouse.x, mouse.y)
+        .f('uMouseOn', mouseOn)
+        .f('uAscii', 1)
+        .f('uDpr', dprUsed)
+        .f('uK', k)
+        .f('uDir', d);
+      glr.draw(null, cw, ch);
+    };
+
     try {
       if (prev >= 0) {
         const k = smoothstep(0, 1, (now - transStart) / TRANS);
@@ -356,35 +419,12 @@ export function initStory(reduced) {
         const uPrev = (dir > 0 && prevCfg?.exit) ? prevU + (1 - prevU) * k : prevU;
         renderAct(acts[prev], targetA, sw, sh, time, uPrev);
         renderAct(acts[active], targetB, sw, sh, time, uAct);
-
-        glr.bindTexture(0, targetA.texture);
-        glr.bindTexture(1, targetB.texture);
-        compositeProg.use()
-          .f('uRes', cw, ch)
-          .f('uTime', time)
-          .f('uU', uAct)
-          .f('uPointer', ptr.x, ptr.y)
-          .i('uA', 0)
-          .i('uB', 1)
-          .f('uK', k)
-          .f('uDir', dir);
-        glr.draw(null, cw, ch);
+        drawComposite(targetA.texture, targetB.texture, k, dir);
 
         if (k >= 1) prev = -1;
       } else {
         renderAct(acts[active], targetA, sw, sh, time, uAct);
-        glr.bindTexture(0, targetA.texture);
-        glr.bindTexture(1, targetA.texture);
-        compositeProg.use()
-          .f('uRes', cw, ch)
-          .f('uTime', time)
-          .f('uU', uAct)
-          .f('uPointer', ptr.x, ptr.y)
-          .i('uA', 0)
-          .i('uB', 1)
-          .f('uK', 0)
-          .f('uDir', 1);
-        glr.draw(null, cw, ch);
+        drawComposite(targetA.texture, targetA.texture, 0, 1);
       }
 
       if (!firstDone) {
