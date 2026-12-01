@@ -9,7 +9,8 @@ status: "入门练习"
 stack: ["Python", "模型 API"]
 evidence: "本地 README 与代码结构"
 visual: "ai-chat"
-weight: 3
+featured: false
+weight: 6
 date: 2026-10-17
 ---
 ## 从一次请求开始

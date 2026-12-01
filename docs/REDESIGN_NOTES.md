@@ -127,3 +127,12 @@ npm run verify
 云端工具链、PR 只读检查与具体运行方式见 [CLOUD_SETUP.md](CLOUD_SETUP.md)。npm test 为 Node 测试桩回归；完整生产构建与产物校验另由 npm run ci 串联。真实浏览器/移动端视觉检查不能用这些测试替代。
 
 本轮仅在现有依赖范围内更新 lockfile 中的 brace-expansion、source-map-js 和 postcss-selector-parser 补丁版本。功能 CI 通过后，依赖安全检查仍因 braces 无补丁的 advisory 失败；不能标记为所有检查全绿。
+
+## 2026-12-01 代表作、个人背书与实战写作升级
+
+沿用既有暖白 / 中性炭黑双主题、蓝色波浪首屏、原生 MPA View Transitions 与零外部动画依赖原则，完成内容与展示结构升级：
+
+- **代表作分层与专属交互示意**：首页顶部 Showcase 与「01 / SELECTED WORK」1 大 2 小展位升级为 `featured: true` 的三项主力作品（VanishTrans v0.1.6、拾物馆 Memories Museum、PI WEB `@wang060919/pi-web`），分别为《拾物馆》（六格胡桃木 3D 展柜 + 展签聚焦）与 `PI WEB`（工作区文件树一键引用 + Agent 会话）新增 HTML/CSS/SVG 双主题交互示意与有限步进微动效；`/projects/` 全部作品页补充 `EduAgent`（中国软件杯 A3 赛题）并完整保留 `esp32-lab` 与 `ai-chat` 旧路由不破链。
+- **首页定位与关于页背书**：首屏更新为 AI Native / Agent 工程定位并加入精炼荣誉与社区实践条带；`/about/` 补充教育背景、竞赛荣誉（WaytoAGI 1024 郑州站优秀作品奖、蓝桥杯省二等）、社区组织经历（WaytoAGI 郑州站联合组织者、圆方智谷 OPC 社区创始团队）以及 GitHub / npm / Gitee 入口。
+- **新增 5 篇原创实战文章**：补充多 Agent 目录架构（`arch-linux-ai-workspace-five-domains`）、多 Agent 协同与 AI 前端复盘（`multi-agent-workflow-and-ai-frontend-practice`）、FlagOS Triton 多芯片算子排错（`flagos-triton-multi-chip-kernel-notes`）、《拾物馆》48 小时黑客松复盘（`memories-museum-hackathon-3d-retrospective`）与 AI 新手极简上手指南（`practical-ai-onboarding-guide-for-beginners`）；历史文章 URL 与 `static/_redirects` 16 条 301 规则保持原样。
+- **工程解耦与校验更新**：`navigation.js` 解除旧项目 slug 硬编码并支持全部 6 类预览面的共享元素转场；`verify-build.js` 扩展校验全部 6 个项目路由、搜索索引与生产 CSS 选择器。

@@ -1,4 +1,4 @@
 ---
 title: "作品"
-description: "浏览 Wang 的软件项目、AI 入门练习与硬件学习记录。每个项目如实说明当前阶段、资料来源、技术选择与限制。"
+description: "浏览 Wang 的开源桌面工具、AI 获奖原型、Coding Agent 工作台定制发行版与硬件学习记录。"
 ---
