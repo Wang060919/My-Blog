@@ -2,7 +2,7 @@
   <div class="story-stage" aria-hidden="true">
     <canvas class="story-canvas"></canvas>
   </div>
-  <article id="story-intro" class="story-act" data-act="intro">
+  <article id="story-intro" class="story-act" data-act="intro" data-label="序">
     <div class="story-copy story-copy-intro">
       <div class="shell hero-copy">
         <p class="eyebrow hero-enter">AI NATIVE · AGENT ENGINEERING</p>
@@ -19,10 +19,11 @@
         </div>
         <p class="story-scroll-hint" aria-hidden="true">向下滚动 <span>↓</span></p>
       </div>
+      <div class="story-terminal" aria-hidden="true" data-type-lines="$ whoami|wang · ai native · agent engineering|$ ls ~/works|vanishtrans  memories-museum  pi-web  edu-agent"></div>
     </div>
   </article>
   {{- $vanish := site.GetPage "projects/vanishtrans" -}}
-  <article id="story-vanishtrans" class="story-act" data-act="vanishtrans" data-source="Ideas, running." data-target="让想法，运行起来。" aria-labelledby="act-vanishtrans">
+  <article id="story-vanishtrans" class="story-act" data-act="vanishtrans" data-label="VanishTrans" data-source="Ideas, running." data-target="让想法，运行起来。" aria-labelledby="act-vanishtrans">
     <div class="story-copy story-copy-caption">
       <div class="story-frame" data-text-frame aria-hidden="true"></div>
       <div class="shell">
@@ -37,14 +38,84 @@
       </div>
     </div>
   </article>
-  <nav class="story-dots" aria-label="章节导航">
-    <a href="#story-intro" aria-label="第 1 幕：序"><span></span></a>
-    <a href="#story-vanishtrans" aria-label="第 2 幕：VanishTrans"><span></span></a>
-  </nav>
+  {{- $museum := site.GetPage "projects/memories-museum" -}}
+  <article id="story-museum" class="story-act" data-act="museum" data-label="拾物馆" aria-labelledby="act-museum">
+    <div class="story-copy story-copy-caption">
+      <div class="story-frame story-scene-frame" data-scene-frame aria-hidden="true"></div>
+      <div class="shell">
+        <div class="story-caption">
+          <p class="eyebrow">03 / MEMORIES MUSEUM</p>
+          <h2 id="act-museum">48 小时，<br>把六格记忆放进展柜。</h2>
+          {{- with $museum }}
+          <p>{{ .Params.lead }}</p>
+          <p class="story-note">视觉示意</p>
+          <a class="text-link" href="{{ .RelPermalink }}">了解拾物馆 <span aria-hidden="true">↗</span></a>
+          {{- end }}
+        </div>
+      </div>
+    </div>
+  </article>
+  {{- $piweb := site.GetPage "projects/pi-web" -}}
+  <article id="story-piweb" class="story-act" data-act="piweb" data-label="PI WEB" aria-labelledby="act-piweb">
+    <div class="story-copy story-copy-caption">
+      <div class="story-frame story-scene-frame" data-scene-frame aria-hidden="true"></div>
+      <div class="shell">
+        <div class="story-caption">
+          <p class="eyebrow">04 / PI WEB</p>
+          <h2 id="act-piweb">文件树，<br>长成了 Agent 工作台。</h2>
+          {{- with $piweb }}
+          <p>{{ .Params.lead }}</p>
+          <p class="story-note">视觉示意</p>
+          <a class="text-link" href="{{ .RelPermalink }}">了解 PI WEB <span aria-hidden="true">↗</span></a>
+          {{- end }}
+        </div>
+      </div>
+    </div>
+  </article>
+  <article id="story-community" class="story-act" data-act="community" data-label="社区" data-theme="night" aria-labelledby="act-community">
+    <div class="story-copy story-copy-caption">
+      <div class="story-frame story-scene-frame" data-scene-frame aria-hidden="true"></div>
+      <div class="shell">
+        <div class="story-caption">
+          <p class="eyebrow">05 / COMMUNITY</p>
+          <h2 id="act-community">一个人走得快，<br>一群人走得远。</h2>
+          <p>在郑州组织 WaytoAGI AI 切磋大会与高校交流，希望让身边的同学少踩一些环境与认知的弯路。</p>
+          <a class="text-link" href="{{ "about/" | relURL }}">关于我 <span aria-hidden="true">↗</span></a>
+        </div>
+      </div>
+    </div>
+  </article>
+  {{- $c := hugo.Data.github_contributions -}}
+  {{- if and $c (eq $c.status "ready") -}}
+    {{- $levels := slice -}}
+    {{- range $c.weeks -}}
+      {{- range .days -}}
+        {{- if . -}}
+          {{- $levels = $levels | append (printf "%d" (int .level)) -}}
+        {{- else -}}
+          {{- $levels = $levels | append "x" -}}
+        {{- end -}}
+      {{- end -}}
+    {{- end -}}
+  <article id="story-building" class="story-act" data-act="building" data-label="持续构建" data-weeks="{{ len $c.weeks }}" data-levels="{{ delimit $levels "" }}" aria-labelledby="act-building">
+    <div class="story-copy story-copy-caption">
+      <div class="story-frame story-scene-frame" data-scene-frame aria-hidden="true"></div>
+      <div class="shell">
+        <div class="story-caption">
+          <p class="eyebrow">06 / KEEP BUILDING</p>
+          <h2 id="act-building"><span data-count-to="{{ $c.total }}">{{ $c.total }}</span> 次贡献，<br>一天一天垒起来。</h2>
+          <p>过去一年 {{ $c.activeDays }} 个活跃日 · 数据来自 GitHub 公开贡献日历（快照 {{ substr $c.fetchedAt 0 10 }}）</p>
+          <a class="text-link" href="#selected-work">继续往下看 <span aria-hidden="true">↓</span></a>
+        </div>
+      </div>
+    </div>
+  </article>
+  {{- end -}}
+  <nav class="story-dots" aria-label="章节导航"></nav>
   <noscript>
     <style>
-      .story-stage, .story-frame, .story-scroll-hint, .story-dots { display: none !important; }
-      .story-act { height: auto !important; min-height: auto !important; }
+      .story-stage, .story-frame, .story-scene-frame, .story-scroll-hint, .story-dots, .story-terminal { display: none !important; }
+      .story-act { height: auto !important; min-height: auto !important; margin-top: 0 !important; }
       .story-copy { position: static !important; height: auto !important; padding-block: 64px !important; }
     </style>
   </noscript>

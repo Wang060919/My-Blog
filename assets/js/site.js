@@ -4,6 +4,7 @@ import { initAssembly } from './assembly.js';
 import { initDisclosures } from './disclosures.js';
 import { initHeroScroll } from './hero-scroll.js';
 import { initStory } from './story/index.js';
+import { initCardTilt } from './card-tilt.js';
 import { initHomeReveal } from './home-reveal.js';
 // Native, progressively enhanced navigation, local search and restrained motion.
 (() => {
@@ -245,6 +246,7 @@ import { initHomeReveal } from './home-reveal.js';
   const hero=document.querySelector('.home-intro'); let inView=true;
   const waves=initWaves(document.querySelector('.wave-scene'),reduced);
   initStory(reduced);
+  initCardTilt(reduced);
   const updateWave=()=>{ const running=!reduced.matches && inView && !document.hidden; if(hero)hero.dataset.motion=running?'running':'paused';waves.setRunning(running); };
   if(hero && 'IntersectionObserver' in window) new IntersectionObserver(entries=>{inView=entries[0].isIntersecting;updateWave();}).observe(hero);
   document.addEventListener('visibilitychange',updateWave);

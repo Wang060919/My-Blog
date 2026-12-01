@@ -1,5 +1,5 @@
 import { createRenderer } from './gl.js';
-import { COMMON, INTRO, TRANSLATE, COMPOSITE } from './shaders.js';
+import { COMMON, INTRO, TRANSLATE, MUSEUM, PIWEB, COMMUNITY, BUILDING, COMPOSITE } from './shaders.js';
 
 const sat = v => Math.max(0, Math.min(1, v));
 const smoothstep = (a, b, x) => {
@@ -7,14 +7,28 @@ const smoothstep = (a, b, x) => {
   return t * t * (3 - 2 * t);
 };
 const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+const easeOutCubic = t => 1 - Math.pow(1 - t, 3);
 
 const PLAY = {
   intro: { dur: 2400, hold: 0.4, exit: true },
-  vanishtrans: { dur: 3600, hold: 1, exit: false },
+  vanishtrans: { dur: 3600, hold: 1 },
+  museum: { dur: 3200, hold: 1 },
+  piweb: { dur: 3600, hold: 1 },
+  community: { dur: 3400, hold: 1 },
+  building: { dur: 3600, hold: 1 },
 };
 const TRANS = 900;
-
 const RAMP = ' .:-=+*#%@';
+const SCRAMBLE_GLYPHS = '#%@*+=-:01';
+const TREE_LINES = [
+  '~/workspace',
+  '├── src/',
+  '│   ├── app.ts',
+  '│   └── agent/',
+  '├── docs/',
+  '│   └── notes.md',
+  '└── README.md',
+];
 
 function buildGlyphs() {
   const cw = 48, ch = 80;
@@ -31,6 +45,53 @@ function buildGlyphs() {
   for (let i = 0; i < RAMP.length; i++) {
     ctx.fillText(RAMP[i], i * cw + 24, 42);
   }
+  return canvas;
+}
+
+function buildTree() {
+  const lh = 44;
+  const font = '500 30px ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace';
+  const canvas = document.createElement('canvas');
+  const ctx = canvas.getContext('2d');
+  ctx.font = font;
+  let maxW = 240;
+  for (const line of TREE_LINES) maxW = Math.max(maxW, ctx.measureText(line).width);
+  canvas.width = Math.ceil(maxW + 48);
+  canvas.height = TREE_LINES.length * lh;
+
+  ctx.fillStyle = '#000';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.fillStyle = '#fff';
+  ctx.font = font;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  TREE_LINES.forEach((line, i) => ctx.fillText(line, 24, (i + 0.5) * lh));
+  return canvas;
+}
+
+function buildLevels(weeks, levels) {
+  const canvas = document.createElement('canvas');
+  canvas.width = Math.max(1, weeks);
+  canvas.height = 7;
+  const ctx = canvas.getContext('2d');
+  const img = ctx.createImageData(canvas.width, 7);
+  for (let w = 0; w < canvas.width; w++) {
+    for (let d = 0; d < 7; d++) {
+      const ch = levels[w * 7 + d] || 'x';
+      const idx = (d * canvas.width + w) * 4;
+      if (ch === 'x') {
+        img.data[idx] = 0;
+        img.data[idx + 1] = 0;
+      } else {
+        const lvl = Math.max(0, Math.min(4, Number(ch) || 0));
+        img.data[idx] = lvl * 63;
+        img.data[idx + 1] = 255;
+      }
+      img.data[idx + 2] = 0;
+      img.data[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
   return canvas;
 }
 
@@ -73,13 +134,16 @@ function typesetPair(story, source, target, maxTex) {
   };
 }
 
-function fitFrame(copy, frame, textAspect) {
+function frameRect(copy, frame) {
   const cw = copy.clientWidth || innerWidth;
   const ch = copy.clientHeight || innerHeight;
-  const fw = frame.offsetWidth || cw * 0.8;
-  const fh = frame.offsetHeight || ch * 0.24;
-  const fx = frame.offsetLeft;
-  const fy = frame.offsetTop;
+  const fw = frame.offsetWidth || cw * 0.5;
+  const fh = frame.offsetHeight || ch * 0.5;
+  return { cw, ch, fx: frame.offsetLeft, fy: frame.offsetTop, fw, fh };
+}
+
+function fitFrame(copy, frame, textAspect) {
+  const { cw, ch, fx, fy, fw, fh } = frameRect(copy, frame);
   let bw, bh;
   if (textAspect > fw / Math.max(fh, 1)) {
     bw = fw;
@@ -96,6 +160,143 @@ function fitFrame(copy, frame, textAspect) {
   };
 }
 
+function boxMetrics(copy, frame) {
+  const { cw, ch, fx, fy, fw, fh } = frameRect(copy, frame);
+  return {
+    box: [fx / cw, 1 - (fy + fh) / ch, fw / cw, fh / ch],
+    aspect: fw / Math.max(fh, 1),
+  };
+}
+
+const scrambleRuns = new WeakMap();
+const scrambleOriginals = new WeakMap();
+
+function scrambleCaption(caption) {
+  if (!caption) return;
+  const prev = scrambleRuns.get(caption);
+  if (prev) cancelAnimationFrame(prev);
+
+  const heading = caption.querySelector('h2');
+  if (heading && !heading.getAttribute('aria-label')) {
+    heading.setAttribute('aria-label', heading.textContent.trim());
+  }
+
+  const nodes = [];
+  for (const el of caption.querySelectorAll('.eyebrow, h2')) {
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    let node;
+    while ((node = walker.nextNode())) {
+      if (node.parentElement?.closest('[data-count-to]')) continue;
+      if (!scrambleOriginals.has(node)) scrambleOriginals.set(node, node.nodeValue);
+      const orig = scrambleOriginals.get(node);
+      if (orig.trim()) nodes.push({ node, orig });
+    }
+  }
+  if (!nodes.length) return;
+
+  const chars = nodes.flatMap((n, ni) =>
+    Array.from(n.orig).map((ch, ci) => ({
+      ch,
+      hash: (((ni * 37 + ci * 17) % 29) / 29),
+    })),
+  );
+  const total = Math.max(chars.length, 1);
+  const t0 = performance.now();
+
+  const step = now => {
+    const t = sat((now - t0) / 650);
+    let idx = 0;
+    for (const item of nodes) {
+      let out = '';
+      for (const ch of item.orig) {
+        const meta = chars[idx];
+        const done = t >= 1 || /\s/.test(ch) || t > (idx / total) * 0.7 + 0.3 * meta.hash;
+        if (done) out += ch;
+        else out += SCRAMBLE_GLYPHS[(idx + Math.floor(now / 45)) % SCRAMBLE_GLYPHS.length];
+        idx++;
+      }
+      item.node.nodeValue = out;
+    }
+    if (t < 1) {
+      scrambleRuns.set(caption, requestAnimationFrame(step));
+    } else {
+      scrambleRuns.delete(caption);
+    }
+  };
+  scrambleRuns.set(caption, requestAnimationFrame(step));
+}
+
+const countRuns = new WeakMap();
+
+function animateCount(el) {
+  if (!el) return;
+  const target = Number(el.dataset.countTo);
+  if (!Number.isFinite(target)) return;
+  const prev = countRuns.get(el);
+  if (prev) cancelAnimationFrame(prev);
+  const t0 = performance.now();
+  const step = now => {
+    const t = sat((now - t0) / 1600);
+    el.textContent = String(Math.round(target * easeOutCubic(t)));
+    if (t < 1) {
+      countRuns.set(el, requestAnimationFrame(step));
+    } else {
+      el.textContent = String(target);
+      countRuns.delete(el);
+    }
+  };
+  countRuns.set(el, requestAnimationFrame(step));
+}
+
+function typeTerminal(el, isDisposed) {
+  if (!el || el.offsetParent === null) return;
+  const lines = (el.dataset.typeLines || '').split('|').filter(Boolean);
+  if (!lines.length) return;
+
+  const body = document.createElement('span');
+  const caret = document.createElement('span');
+  caret.className = 'story-caret';
+  caret.textContent = '▍';
+  el.replaceChildren(body, caret);
+
+  let lineIdx = 0;
+  let charIdx = 0;
+  let curSpan = null;
+
+  const ensureLine = () => {
+    if (lineIdx > 0 && charIdx === 0) body.append(document.createTextNode('\n'));
+    const line = lines[lineIdx];
+    if (charIdx === 0 && line.startsWith('$ ')) {
+      const prompt = document.createElement('span');
+      prompt.className = 'story-term-prompt';
+      prompt.textContent = '$ ';
+      body.append(prompt);
+      charIdx = 2;
+    }
+    if (!curSpan) {
+      curSpan = document.createTextNode('');
+      body.append(curSpan);
+    }
+  };
+
+  const next = () => {
+    if (isDisposed()) return;
+    if (lineIdx >= lines.length) return;
+    ensureLine();
+    const line = lines[lineIdx];
+    if (charIdx < line.length) {
+      curSpan.nodeValue += line[charIdx++];
+      setTimeout(next, 28);
+    } else {
+      lineIdx++;
+      charIdx = 0;
+      curSpan = null;
+      if (lineIdx < lines.length) setTimeout(next, 380);
+    }
+  };
+  setTimeout(next, 200);
+}
+
 export function initStory(reduced) {
   const story = document.querySelector('[data-story]');
   if (!story) return;
@@ -103,10 +304,28 @@ export function initStory(reduced) {
   const canvas = story.querySelector('.story-canvas');
   const stage = story.querySelector('.story-stage');
   const actEls = Array.from(story.querySelectorAll('.story-act'));
-  const dots = Array.from(story.querySelectorAll('.story-dots a'));
+  const dotsNav = story.querySelector('.story-dots');
   if (!canvas || !stage || !actEls.length) {
     story.dataset.gl = 'off';
     return;
+  }
+
+  const dots = [];
+  if (dotsNav) {
+    const frag = document.createDocumentFragment();
+    actEls.forEach((el, idx) => {
+      const link = document.createElement('a');
+      link.href = `#${el.id}`;
+      link.setAttribute('aria-label', `第 ${idx + 1} 幕：${el.dataset.label || ''}`);
+      link.append(document.createElement('span'));
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+      frag.append(link);
+      dots.push(link);
+    });
+    dotsNav.replaceChildren(frag);
   }
 
   let disposed = false;
@@ -124,6 +343,7 @@ export function initStory(reduced) {
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     story.dataset.gl = 'off';
     delete story.dataset.inView;
+    delete story.dataset.night;
     delete document.documentElement.dataset.storySnap;
     actEls.forEach(el => el.removeAttribute('data-active'));
   };
@@ -151,6 +371,32 @@ export function initStory(reduced) {
   const uploadGlyphs = () => { if (!disposed) glyphTex.upload(buildGlyphs()); };
   uploadGlyphs();
   document.fonts?.ready.then(uploadGlyphs);
+
+  const frameScene = (fragment, extra) => ({
+    source: COMMON + fragment,
+    setup(el) {
+      const copy = el.querySelector('.story-copy');
+      const frame = el.querySelector('[data-scene-frame]');
+      const state = { copy, frame, box: [0.46, 0.12, 0.48, 0.79], boxAspect: 1 };
+      if (copy && frame) {
+        const m = boxMetrics(copy, frame);
+        state.box = m.box;
+        state.boxAspect = m.aspect;
+      }
+      if (extra?.setup) Object.assign(state, extra.setup(el, state));
+      return state;
+    },
+    resize(state) {
+      if (!state.copy || !state.frame) return;
+      const m = boxMetrics(state.copy, state.frame);
+      state.box = m.box;
+      state.boxAspect = m.aspect;
+    },
+    draw(prog, state) {
+      prog.f('uBox', ...state.box).f('uBoxAspect', state.boxAspect);
+      extra?.draw?.(prog, state);
+    },
+  });
 
   const SCENES = {
     intro: {
@@ -198,6 +444,42 @@ export function initStory(reduced) {
           .f('uBoxAspect', state.boxAspect);
       },
     },
+    museum: frameScene(MUSEUM),
+    piweb: frameScene(PIWEB, {
+      setup() {
+        const tex = glr.texture();
+        const info = { treeTex: tex, treeAspect: 1 };
+        const upload = () => {
+          if (disposed) return;
+          const c = buildTree();
+          tex.upload(c);
+          info.treeAspect = c.width / c.height;
+        };
+        upload();
+        document.fonts?.ready.then(upload);
+        return info;
+      },
+      draw(prog, state) {
+        glr.bindTexture(0, state.treeTex.id);
+        prog.i('uTree', 0)
+          .f('uTreeAspect', state.treeAspect)
+          .f('uLines', TREE_LINES.length);
+      },
+    }),
+    community: frameScene(COMMUNITY),
+    building: frameScene(BUILDING, {
+      setup(el) {
+        const weeks = Number(el.dataset.weeks) || 53;
+        const levels = el.dataset.levels || '';
+        const tex = glr.texture();
+        tex.upload(buildLevels(weeks, levels), { nearest: true });
+        return { levelsTex: tex, weeks };
+      },
+      draw(prog, state) {
+        glr.bindTexture(0, state.levelsTex.id);
+        prog.i('uLevels', 0).f('uWeeks', state.weeks);
+      },
+    }),
   };
 
   const acts = actEls.map(el => {
@@ -253,15 +535,6 @@ export function initStory(reduced) {
   addEventListener('resize', measure, { passive: true });
   compact.addEventListener('change', measure);
 
-  dots.forEach(dot => {
-    dot.addEventListener('click', event => {
-      event.preventDefault();
-      const id = dot.getAttribute('href')?.slice(1);
-      const target = id && document.getElementById(id);
-      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    });
-  });
-
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
   const mouse = { x: 0, y: 0, tx: 0, ty: 0 };
   let mouseOn = 0, mouseOnTarget = 0;
@@ -302,20 +575,31 @@ export function initStory(reduced) {
   let transStart = 0;
   let actStart = startTime;
 
-  const syncUI = () => {
+  const syncUI = (initial = false) => {
     acts.forEach((act, idx) => act.el.toggleAttribute('data-active', idx === active));
     dots.forEach((dot, idx) => {
       if (idx === active) dot.setAttribute('aria-current', 'step');
       else dot.removeAttribute('aria-current');
     });
+    const currentAct = acts[active];
+    if (currentAct?.el.dataset.theme === 'night') story.dataset.night = '';
+    else delete story.dataset.night;
+
+    if (!(initial && currentAct?.key === 'intro')) {
+      scrambleCaption(currentAct?.el.querySelector('.story-caption'));
+    }
+    if (currentAct?.key === 'building') {
+      animateCount(currentAct.el.querySelector('[data-count-to]'));
+    }
   };
-  syncUI();
+  syncUI(true);
 
   let inView = story.getBoundingClientRect().bottom > 80;
   if (inView) story.dataset.inView = '';
 
   let firstDone = false;
   let precompiled = false;
+  let terminalStarted = false;
   let frames = 0;
   let lastNow = 0;
   let emaDt = 16;
@@ -334,7 +618,7 @@ export function initStory(reduced) {
     });
   };
 
-  const renderAct = (act, target, sw, sh, time, u) => {
+  const renderAct = (act, target, sw, sh, time, u, tilt) => {
     const prog = ensureProg(act);
     if (!prog) return;
     target.size(sw, sh);
@@ -342,7 +626,8 @@ export function initStory(reduced) {
       .f('uRes', sw, sh)
       .f('uTime', time)
       .f('uU', u)
-      .f('uPointer', ptr.x, ptr.y);
+      .f('uPointer', ptr.x, ptr.y)
+      .f('uTilt', ...tilt);
     act.def.draw(prog, act.state);
     glr.draw(target.framebuffer, sw, sh);
   };
@@ -381,15 +666,16 @@ export function initStory(reduced) {
       active = target;
       transStart = now;
       actStart = now + TRANS * 0.35;
-      syncUI();
+      syncUI(false);
     }
 
     const sw = Math.max(2, Math.round(cw * scale));
     const sh = Math.max(2, Math.round(ch * scale));
     const time = (now - startTime) * 0.001;
     const uAct = currentU(active, now);
+    const tilt = fine.matches ? [ptr.x * 0.18, ptr.y * 0.14] : [Math.sin(time * 0.35) * 0.05, 0.10];
 
-    const drawComposite = (texA, texB, k, d) => {
+    const drawComposite = (texA, texB, darkA, darkB, k, d) => {
       glr.bindTexture(0, texA);
       glr.bindTexture(1, texB);
       glr.bindTexture(2, glyphTex.id);
@@ -407,30 +693,39 @@ export function initStory(reduced) {
         .f('uMouseOn', mouseOn)
         .f('uAscii', 1)
         .f('uDpr', dprUsed)
+        .f('uDarkA', darkA)
+        .f('uDarkB', darkB)
         .f('uK', k)
         .f('uDir', d);
       glr.draw(null, cw, ch);
     };
+
+    const isDarkAct = idx => acts[idx]?.el.dataset.theme === 'night' ? 1 : 0;
 
     try {
       if (prev >= 0) {
         const k = smoothstep(0, 1, (now - transStart) / TRANS);
         const prevCfg = PLAY[acts[prev]?.key];
         const uPrev = (dir > 0 && prevCfg?.exit) ? prevU + (1 - prevU) * k : prevU;
-        renderAct(acts[prev], targetA, sw, sh, time, uPrev);
-        renderAct(acts[active], targetB, sw, sh, time, uAct);
-        drawComposite(targetA.texture, targetB.texture, k, dir);
+        renderAct(acts[prev], targetA, sw, sh, time, uPrev, tilt);
+        renderAct(acts[active], targetB, sw, sh, time, uAct, tilt);
+        drawComposite(targetA.texture, targetB.texture, isDarkAct(prev), isDarkAct(active), k, dir);
 
         if (k >= 1) prev = -1;
       } else {
-        renderAct(acts[active], targetA, sw, sh, time, uAct);
-        drawComposite(targetA.texture, targetA.texture, 0, 1);
+        const dAct = isDarkAct(active);
+        renderAct(acts[active], targetA, sw, sh, time, uAct, tilt);
+        drawComposite(targetA.texture, targetA.texture, dAct, dAct, 0, 1);
       }
 
       if (!firstDone) {
         firstDone = true;
         story.dataset.gl = 'on';
         document.documentElement.dataset.storySnap = '';
+        if (!terminalStarted) {
+          terminalStarted = true;
+          typeTerminal(story.querySelector('.story-terminal'), () => disposed);
+        }
         precompileNext();
       }
     } catch (err) {
