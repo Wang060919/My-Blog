@@ -72,11 +72,21 @@ for (const rule of rules) {
 assert.equal(targets.size, 8, 'Expected eight legacy article redirects');
 assert.equal(sources.size, 16, 'Expected redirects with and without trailing slashes');
 // Personal-site routes and local-only search must survive production asset pruning.
+// Hugo skips drafts in production, so only published project bundles are expected in output.
+const isDraft = (file) => /^draft\s*[:=]\s*true\b/m.test(fs.readFileSync(file, 'utf8'));
 const projectSlugs = fs.readdirSync('content/projects', { withFileTypes: true })
-  .filter((entry) => entry.isDirectory() && fs.existsSync(path.join('content/projects', entry.name, 'index.md')))
+  .filter((entry) => entry.isDirectory())
+  .filter((entry) => {
+    const file = path.join('content/projects', entry.name, 'index.md');
+    return fs.existsSync(file) && !isDraft(file);
+  })
   .map((entry) => entry.name)
   .sort();
 assert.ok(projectSlugs.length >= 6, `Expected at least 6 project entries, got ${projectSlugs.length}`);
+// Published project URLs must stay stable even if bundles are renamed.
+for (const slug of ['vanishtrans', 'esp32-lab', 'ai-chat']) {
+  assert.ok(fs.existsSync(path.join(output, 'projects', slug, 'index.html')), `Legacy project route removed: /projects/${slug}/`);
+}
 const personalRoutes = ['projects', ...projectSlugs.map((slug) => `projects/${slug}`), 'blog', 'about', 'docs', 'archives', 'tags', 'categories', 'search'];
 for (const route of personalRoutes) {
   const html = read(`${route}/index.html`);
