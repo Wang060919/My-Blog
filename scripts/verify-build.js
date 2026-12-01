@@ -151,9 +151,14 @@ for (const selector of ['data-hero-entry', '--preview-tilt', '.project-grid:not(
 }
 console.log('Editorial surfaces verified: warm palette, responsive project grid and shared scroll entrance survive production pruning.');
 
-assert.ok(home.includes('id=building') || home.includes('id="building"'), 'Missing contribution section');
+// Match whole id attributes so prefixes such as id=building-title cannot satisfy the check.
+const anchorIndex = (id) => home.search(new RegExp(`\\sid=(?:"${id}"|${id})(?=[\\s>])`));
+const buildingIndex = anchorIndex('building');
+const selectedWorkIndex = anchorIndex('selected-work');
+assert.ok(buildingIndex >= 0, 'Missing contribution section');
+assert.ok(selectedWorkIndex >= 0, 'Missing selected work section');
 for (const selector of ['contribution-calendar', 'contribution-day', 'data-level', 'contribution-date-label']) {
   assert.ok(css.includes(selector), `Missing contribution production style: ${selector}`);
 }
-assert.ok(home.indexOf('id=building') > home.indexOf('id=selected-work'), 'Contributions must follow selected work');
+assert.ok(buildingIndex > selectedWorkIndex, 'Contributions must follow selected work');
 console.log('Contribution section verified: production styles and selected-work placement.');

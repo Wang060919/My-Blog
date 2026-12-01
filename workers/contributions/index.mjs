@@ -39,7 +39,8 @@ export async function handle(request, env, ctx, cache) {
   const key = new Request(url.origin + ROUTE, {method:'GET'});
   let response;
   try {
-    response = cache ? await cache.match(key) : undefined;
+    // A failed edge-cache lookup is a miss; KV remains the source of truth.
+    response = cache ? await cache.match(key).catch(()=>undefined) : undefined;
     if (!response) {
       const entry = await env.CONTRIBUTIONS.getWithMetadata(KEY,{type:'text',cacheTtl:60});
       if (typeof entry.value !== 'string' || !entry.value || entry.value.length > LIMIT || new TextEncoder().encode(entry.value).byteLength > LIMIT || !Number.isFinite(Date.parse(entry.metadata?.fetchedAt))) throw Error('No snapshot');

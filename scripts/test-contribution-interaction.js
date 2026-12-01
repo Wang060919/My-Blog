@@ -27,11 +27,12 @@ function setup(empty=false){
  vm.runInNewContext(source+'\ninitContributions({matches:true,addEventListener(){}});',{document,fetchLiveSnapshot:()=>promise,Date,Array,Number,String,Set,window:{}});
  return{resolve,reject,document,section,calendar,input,snapshot,fallback,detail};
 }
+const editDate=data.weeks.flatMap(w=>w.days).filter(Boolean)[30].date;
 const flush=()=>new Promise(r=>setImmediate(r));
 (async()=>{
  const fresh={...data,fetchedAt:new Date(Date.parse(data.fetchedAt)+1000).toISOString()};
  const f=setup();const old=f.calendar.children[20];old.focus();f.resolve(fresh);await flush();assert.equal(f.document.activeElement.dataset.date,old.dataset.date);assert.notEqual(f.document.activeElement,old);assert.equal(f.input.value,old.dataset.date);assert.equal(f.calendar.querySelectorAll('.contribution-day').filter(x=>x.tabIndex===0).length,1);
- const editing=setup();editing.document.activeElement=editing.input;editing.input.value='2026-02-01';editing.section.emit('keydown');editing.resolve(fresh);await flush();assert.equal(editing.input.value,'2026-02-01');assert.equal(editing.snapshot.dataset.snapshotTime,data.fetchedAt);editing.document.activeElement=null;editing.input.emit('blur');assert.equal(editing.input.value,'2026-02-01');assert.equal(editing.snapshot.dataset.snapshotTime,fresh.fetchedAt);
+ const editing=setup();editing.document.activeElement=editing.input;editing.input.value=editDate;editing.section.emit('keydown');editing.resolve(fresh);await flush();assert.equal(editing.input.value,editDate);assert.equal(editing.snapshot.dataset.snapshotTime,data.fetchedAt);editing.document.activeElement=null;editing.input.emit('blur');assert.equal(editing.input.value,editDate);assert.equal(editing.snapshot.dataset.snapshotTime,fresh.fetchedAt);
  const empty=setup(true);empty.resolve(fresh);await flush();assert.equal(empty.snapshot.hidden,false);assert.equal(empty.fallback.removed,true);assert.equal(empty.calendar.querySelectorAll('.contribution-day').length,365);
  const failure=setup();failure.reject(Error('offline'));await flush();assert.equal(failure.snapshot.dataset.snapshotTime,data.fetchedAt);assert.equal(failure.calendar.children.length,365);
  console.log('Contribution async UI tests passed: keyboard focus survives refresh, date editing defers replacement, empty state upgrades, and failures preserve static data.');

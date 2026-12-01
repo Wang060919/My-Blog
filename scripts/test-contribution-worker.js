@@ -16,11 +16,12 @@ const snapshot=require('../data/github_contributions.json');
  for(const request of [new Request('https://cache.example/api/contributions?user=someone'),new Request('https://cache.example/refresh'),new Request('https://cache.example/api/contributions',{method:'POST'})])assert.ok((await handle(request,env,ctx,cache)).status>=400);
  assert.equal((await handle(new Request('https://cache.example/api/contributions',{method:'OPTIONS',headers:{Origin:'https://blog.example'}}),env,ctx,cache)).status,204);
  assert.equal((await handle(get(),{...env,CONTRIBUTIONS:{getWithMetadata:async()=>({value:null})}},ctx)).status,503);
+ assert.equal((await handle(get(),env,ctx,{async match(){throw Error('cache down')},async put(){}})).status,200);
  const raw={totalContributions:snapshot.total,weeks:snapshot.weeks.map(w=>({contributionDays:w.days.filter(Boolean).map(d=>({date:d.date,contributionCount:d.count,contributionLevel:d.contributionLevel}))}))};
  const payload={data:{user:{contributionsCollection:{contributionCalendar:raw}}}};
  for(const fake of [async()=>{throw Error('offline')},async()=>new Response('',{status:403}),async()=>new Response('{'),async()=>new Response(JSON.stringify({errors:[{}]})),async()=>new Response('x'.repeat(100001)),async()=>new Response(JSON.stringify({data:{user:{contributionsCollection:{contributionCalendar:{...raw,totalContributions:0}}}}}))]){await assert.rejects(refresh(env,fake,new Date(snapshot.fetchedAt)));assert.equal(writes,0);assert.equal(stored,JSON.stringify(snapshot));}
  await refresh(env,async(url,options)=>{assert.equal(url,'https://api.github.com/graphql');assert.equal(JSON.parse(options.body).variables.login,'Wang060919');assert.equal(options.redirect,'error');return new Response(JSON.stringify(payload));},new Date(snapshot.fetchedAt));assert.equal(writes,1);
- assert.equal((await fetchLiveSnapshot('https://cache.example/api/contributions',async()=>new Response(JSON.stringify(snapshot),{headers:{'Content-Type':'application/json'}}))).total,379);
+ assert.equal((await fetchLiveSnapshot('https://cache.example/api/contributions',async()=>new Response(JSON.stringify(snapshot),{headers:{'Content-Type':'application/json'}}))).total,snapshot.total);
  await assert.rejects(fetchLiveSnapshot('http://cache.example/api/contributions'));
  await assert.rejects(fetchLiveSnapshot('https://cache.example/api/contributions',async()=>new Response('x'.repeat(100001),{headers:{'Content-Type':'application/json'}})));
  assert.ok(!fs.existsSync(path.join(__dirname,'../.github/workflows/contribution-refresh.yml')));
