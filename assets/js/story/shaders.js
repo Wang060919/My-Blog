@@ -222,7 +222,7 @@ void main() {
 
 export const COMPOSITE = `
 uniform sampler2D uA, uB;
-uniform float uK;
+uniform float uK, uDir;
 
 void main() {
   vec3 col;
@@ -231,12 +231,12 @@ void main() {
   } else {
     float ar = uRes.x / uRes.y;
     float wobble = (fbm(vec2(vUv.y * 4.5, uTime * .35)) - .5) * .055;
-    float s = mix(-.15, 1.15, uK) + wobble;
+    float s = (uDir >= 0. ? mix(-.15, 1.15, uK) : mix(1.15, -.15, uK)) + wobble;
     float dx = vUv.x - s;
 
     float band = exp(-abs(dx) * ar * 30.);
     vec2 ruv = vec2(clamp(vUv.x - sign(dx) * band * .012, 0., 1.), vUv.y);
-    float pickB = smoothstep(1.5 / uRes.x, -1.5 / uRes.x, dx);
+    float pickB = smoothstep(1.5 / uRes.x, -1.5 / uRes.x, dx * sign(uDir + .5));
     vec3 colA = texture(uA, ruv).rgb;
     vec3 colB = texture(uB, ruv).rgb;
     col = mix(colA, colB, pickB);

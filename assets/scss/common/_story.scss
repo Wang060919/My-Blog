@@ -1,4 +1,24 @@
-// Scroll-driven WebGL2 story replacing the homepage wave + showcase hero.
+// Chapter-snapped WebGL2 story replacing the homepage wave + showcase hero.
+:root {
+  --story-header: 78px;
+}
+
+:root[data-story-snap] {
+  scroll-snap-type: y mandatory;
+  scroll-padding-top: var(--story-header);
+  scroll-behavior: smooth;
+}
+
+:root[data-story-snap] .story-act {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+}
+
+:root[data-story-snap] .home-rest,
+:root[data-story-snap] .site-footer {
+  scroll-snap-align: start;
+}
+
 .personal-site {
   .story {
     position: relative;
@@ -7,9 +27,9 @@
 
   .story-stage {
     position: sticky;
-    top: 0;
-    height: 100svh;
-    margin-bottom: -100svh;
+    top: var(--story-header);
+    height: calc(100svh - var(--story-header));
+    margin-bottom: calc(-1 * (100svh - var(--story-header)));
     overflow: hidden;
     pointer-events: none;
     // Static warm-paper + soft blue gradient poster shown before WebGL2 or as fallback.
@@ -33,20 +53,12 @@
   .story-act {
     position: relative;
     z-index: 1;
-  }
-
-  .story-act[data-act="intro"] {
-    height: 190svh;
-  }
-
-  .story-act[data-act="vanishtrans"] {
-    height: 260svh;
+    height: calc(100svh - var(--story-header));
   }
 
   .story-copy {
-    position: sticky;
-    top: 0;
-    height: 100svh;
+    position: relative;
+    height: calc(100svh - var(--story-header));
     display: flex;
     flex-direction: column;
     justify-content: center;
@@ -54,7 +66,7 @@
 
   .story-copy-intro {
     justify-content: flex-start;
-    padding-top: clamp(72px, 10vh, 110px);
+    padding-top: clamp(40px, 8vh, 96px);
     pointer-events: none;
 
     .hero-copy {
@@ -118,11 +130,66 @@
     }
   }
 
+  .story[data-gl="on"] .story-act .story-caption {
+    opacity: 0;
+    translate: 0 18px;
+    transition: opacity .6s ease .25s, translate .6s cubic-bezier(.22, 1, .36, 1) .25s;
+  }
+
+  .story[data-gl="on"] .story-act[data-active] .story-caption {
+    opacity: 1;
+    translate: 0 0;
+  }
+
+  .story-dots {
+    position: fixed;
+    right: clamp(14px, 2vw, 28px);
+    top: 50%;
+    translate: 0 -50%;
+    z-index: 40;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity .3s;
+
+    a {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+    }
+
+    span {
+      display: block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--line);
+      border: 1px solid var(--muted);
+      transition: height .25s ease, background .25s ease, border-color .25s ease;
+    }
+
+    a[aria-current] span {
+      height: 22px;
+      border-radius: 999px;
+      background: var(--accent);
+      border-color: var(--accent);
+    }
+  }
+
+  .story[data-gl="on"][data-in-view] .story-dots {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
   // Fallback / reduced-motion collapsed presentation.
   .story[data-gl="off"] {
     .story-stage,
     .story-frame,
-    .story-scroll-hint {
+    .story-scroll-hint,
+    .story-dots {
       display: none;
     }
 
@@ -148,9 +215,13 @@
 }
 
 @media (max-width: 767px) {
+  :root {
+    --story-header: 64px;
+  }
+
   .personal-site {
     .story-copy-intro {
-      padding-top: clamp(64px, 9vh, 88px);
+      padding-top: clamp(24px, 5vh, 56px);
     }
 
     .story-frame {
@@ -174,6 +245,19 @@
       }
     }
 
+    .story-dots {
+      right: 8px;
+
+      span {
+        width: 6px;
+        height: 6px;
+      }
+
+      a[aria-current] span {
+        height: 18px;
+      }
+    }
+
     .story[data-gl="off"] .story-copy {
       padding-block: 48px;
     }
@@ -184,7 +268,8 @@
   .personal-site .story {
     .story-stage,
     .story-frame,
-    .story-scroll-hint {
+    .story-scroll-hint,
+    .story-dots {
       display: none;
     }
 

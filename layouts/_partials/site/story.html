@@ -2,7 +2,7 @@
   <div class="story-stage" aria-hidden="true">
     <canvas class="story-canvas"></canvas>
   </div>
-  <article class="story-act" data-act="intro">
+  <article id="story-intro" class="story-act" data-act="intro">
     <div class="story-copy story-copy-intro">
       <div class="shell hero-copy">
         <p class="eyebrow hero-enter">AI NATIVE · AGENT ENGINEERING</p>
@@ -22,7 +22,7 @@
     </div>
   </article>
   {{- $vanish := site.GetPage "projects/vanishtrans" -}}
-  <article class="story-act" data-act="vanishtrans" data-source="Ideas, running." data-target="让想法，运行起来。" aria-labelledby="act-vanishtrans">
+  <article id="story-vanishtrans" class="story-act" data-act="vanishtrans" data-source="Ideas, running." data-target="让想法，运行起来。" aria-labelledby="act-vanishtrans">
     <div class="story-copy story-copy-caption">
       <div class="story-frame" data-text-frame aria-hidden="true"></div>
       <div class="shell">
@@ -37,9 +37,13 @@
       </div>
     </div>
   </article>
+  <nav class="story-dots" aria-label="章节导航">
+    <a href="#story-intro" aria-label="第 1 幕：序"><span></span></a>
+    <a href="#story-vanishtrans" aria-label="第 2 幕：VanishTrans"><span></span></a>
+  </nav>
   <noscript>
     <style>
-      .story-stage, .story-frame, .story-scroll-hint { display: none !important; }
+      .story-stage, .story-frame, .story-scroll-hint, .story-dots { display: none !important; }
       .story-act { height: auto !important; min-height: auto !important; }
       .story-copy { position: static !important; height: auto !important; padding-block: 64px !important; }
     </style>

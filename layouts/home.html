@@ -1,8 +1,10 @@
 {{ define "main" }}
 {{ $featured := (where (where site.RegularPages "Section" "projects") "Params.featured" true).ByWeight }}
 {{ partial "site/story.html" . }}
+<div class="home-rest">
 <section id="selected-work" class="shell home-section" data-home-reveal-group><div class="section-heading" data-hero-entry><div><p class="eyebrow">01 / SELECTED WORK</p><h2>把好奇心，做成作品。</h2></div><a class="text-link" href="{{ "projects/" | relURL }}">全部作品（{{ len (where site.RegularPages "Section" "projects") }}） <span aria-hidden="true">↗</span></a></div><div class="project-grid">{{ range $featured }}{{ partial "site/project-card.html" . }}{{ end }}</div></section>
 {{ partial "site/contributions.html" . }}
 <section class="shell home-section" data-home-reveal-group><div class="section-heading" data-home-reveal="heading"><div><p class="eyebrow">03 / JOURNAL</p><h2>最近写作</h2></div><a class="text-link" href="{{ "blog/" | relURL }}">全部文章 <span aria-hidden="true">↗</span></a></div><div class="recent-posts">{{ range first 3 (where site.RegularPages "Section" "blog").ByDate.Reverse }}{{ partial "site/post-row.html" . }}{{ end }}</div></section>
 <section class="shell home-about home-section" data-home-reveal-group><div><div data-home-reveal="heading"><p class="eyebrow">04 / A LITTLE ABOUT ME</p><h2>写可验证的代码，<br>也做真实社区共创。</h2></div><div data-home-reveal="card"><p>从桌面工具、Coding Agent 工作台到 3D 黑客松原型，<br class="desktop-only">我更在意把真实问题做成跑得起来的软件。</p><p>除日常开发与开源实践外，也深度参与郑州本地 AI 社区与高校交流会组织，<br class="desktop-only">把踩过的坑与可复用的方法沉淀在这里。</p><a class="text-link" href="{{ "about/" | relURL }}">了解更多关于我 <span aria-hidden="true">↗</span></a><div class="about-values"><span>↳ 工程实践</span><span>⌁ 多 Agent 协同</span><span>✧ 社区共创</span></div></div></div>{{ partial "site/desk.html" . }}</section>
+</div>
 {{ end }}

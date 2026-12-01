@@ -6,6 +6,13 @@ const smoothstep = (a, b, x) => {
   const t = sat((x - a) / Math.max(b - a, 1e-5));
   return t * t * (3 - 2 * t);
 };
+const easeInOutCubic = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+const PLAY = {
+  intro: { dur: 2400, hold: 0.4, exit: true },
+  vanishtrans: { dur: 3600, hold: 1, exit: false },
+};
+const TRANS = 900;
 
 function typesetPair(story, source, target, maxTex) {
   const stack = getComputedStyle(story).getPropertyValue('--heading-font').trim()
@@ -76,6 +83,7 @@ export function initStory(reduced) {
   const canvas = story.querySelector('.story-canvas');
   const stage = story.querySelector('.story-stage');
   const actEls = Array.from(story.querySelectorAll('.story-act'));
+  const dots = Array.from(story.querySelectorAll('.story-dots a'));
   if (!canvas || !stage || !actEls.length) {
     story.dataset.gl = 'off';
     return;
@@ -95,6 +103,9 @@ export function initStory(reduced) {
     disposed = true;
     if (raf) { cancelAnimationFrame(raf); raf = 0; }
     story.dataset.gl = 'off';
+    delete story.dataset.inView;
+    delete document.documentElement.dataset.storySnap;
+    actEls.forEach(el => el.removeAttribute('data-active'));
   };
 
   if (reduced.matches) { off(); return; }
@@ -176,6 +187,7 @@ export function initStory(reduced) {
       state: def ? def.setup(el) : null,
       top: 0,
       height: 0,
+      snap: 0,
     };
   });
 
@@ -185,21 +197,23 @@ export function initStory(reduced) {
     return act.prog;
   };
 
-  let vh = stage.clientHeight || innerHeight;
+  let H = stage.clientHeight || innerHeight;
   let cw = 1, ch = 1;
   let scale = 1;
 
   const measure = () => {
     const storyTop = story.getBoundingClientRect().top + scrollY;
-    vh = stage.clientHeight || innerHeight;
+    const header = parseFloat(getComputedStyle(stage).top) || 0;
+    H = stage.clientHeight || innerHeight;
     for (const act of acts) {
       act.top = storyTop + act.el.offsetTop;
       act.height = act.el.offsetHeight;
+      act.snap = act.top - header;
       act.def?.resize(act.state);
     }
     const dpr = Math.min(devicePixelRatio || 1, compact.matches ? 1 : 1.5);
     cw = Math.max(2, Math.round((stage.clientWidth || innerWidth) * dpr));
-    ch = Math.max(2, Math.round(vh * dpr));
+    ch = Math.max(2, Math.round(H * dpr));
     if (canvas.width !== cw || canvas.height !== ch) {
       canvas.width = cw;
       canvas.height = ch;
@@ -211,6 +225,15 @@ export function initStory(reduced) {
   addEventListener('resize', measure, { passive: true });
   compact.addEventListener('change', measure);
 
+  dots.forEach(dot => {
+    dot.addEventListener('click', event => {
+      event.preventDefault();
+      const id = dot.getAttribute('href')?.slice(1);
+      const target = id && document.getElementById(id);
+      target?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  });
+
   const ptr = { x: 0, y: 0, tx: 0, ty: 0 };
   const onMove = e => {
     if (!fine.matches) return;
@@ -219,14 +242,47 @@ export function initStory(reduced) {
   };
   addEventListener('pointermove', onMove, { passive: true });
 
-  let inView = true;
+  const findTarget = y => {
+    let target = 0;
+    for (let i = 0; i < acts.length; i++) {
+      if (acts[i].snap - H * 0.5 <= y) target = i;
+    }
+    return target;
+  };
+
+  const currentU = (idx, now) => {
+    const act = acts[idx];
+    const cfg = PLAY[act?.key];
+    if (!cfg) return 0;
+    return cfg.hold * easeInOutCubic(sat((now - actStart) / cfg.dur));
+  };
+
+  let active = findTarget(scrollY);
+  let prev = -1;
+  let prevU = 0;
+  let dir = 1;
+  const startTime = performance.now();
+  let transStart = 0;
+  let actStart = startTime;
+
+  const syncUI = () => {
+    acts.forEach((act, idx) => act.el.toggleAttribute('data-active', idx === active));
+    dots.forEach((dot, idx) => {
+      if (idx === active) dot.setAttribute('aria-current', 'step');
+      else dot.removeAttribute('aria-current');
+    });
+  };
+  syncUI();
+
+  let inView = story.getBoundingClientRect().bottom > 80;
+  if (inView) story.dataset.inView = '';
+
   let firstDone = false;
   let precompiled = false;
   let frames = 0;
   let lastNow = 0;
   let emaDt = 16;
   let lastScaleChange = 0;
-  const startTime = performance.now();
 
   const precompileNext = () => {
     if (disposed || precompiled) return;
@@ -277,45 +333,64 @@ export function initStory(reduced) {
     ptr.x += (ptr.tx - ptr.x) * 0.08;
     ptr.y += (ptr.ty - ptr.y) * 0.08;
 
-    const y = scrollY;
-    let active = 0;
-    for (let i = 0; i < acts.length; i++) {
-      if (acts[i].top <= y + 1) active = i;
-    }
-    const act = acts[active];
-    const travel = Math.max(act.height - vh, 1);
-    const u = sat((y - act.top) / travel);
-    let k = 0;
-    if (active + 1 < acts.length) {
-      const nextTop = acts[active + 1].top;
-      k = smoothstep(nextTop - vh, nextTop, y);
+    const target = findTarget(scrollY);
+    if (target !== active) {
+      prevU = currentU(active, now);
+      prev = active;
+      dir = target > active ? 1 : -1;
+      active = target;
+      transStart = now;
+      actStart = now + TRANS * 0.35;
+      syncUI();
     }
 
     const sw = Math.max(2, Math.round(cw * scale));
     const sh = Math.max(2, Math.round(ch * scale));
     const time = (now - startTime) * 0.001;
+    const uAct = currentU(active, now);
 
     try {
-      renderAct(act, targetA, sw, sh, time, u);
-      if (k > 0 && active + 1 < acts.length) {
-        renderAct(acts[active + 1], targetB, sw, sh, time, 0);
-      }
+      if (prev >= 0) {
+        const k = smoothstep(0, 1, (now - transStart) / TRANS);
+        const prevCfg = PLAY[acts[prev]?.key];
+        const uPrev = (dir > 0 && prevCfg?.exit) ? prevU + (1 - prevU) * k : prevU;
+        renderAct(acts[prev], targetA, sw, sh, time, uPrev);
+        renderAct(acts[active], targetB, sw, sh, time, uAct);
 
-      glr.bindTexture(0, targetA.texture);
-      glr.bindTexture(1, k > 0 ? targetB.texture : targetA.texture);
-      compositeProg.use()
-        .f('uRes', cw, ch)
-        .f('uTime', time)
-        .f('uU', u)
-        .f('uPointer', ptr.x, ptr.y)
-        .i('uA', 0)
-        .i('uB', 1)
-        .f('uK', k);
-      glr.draw(null, cw, ch);
+        glr.bindTexture(0, targetA.texture);
+        glr.bindTexture(1, targetB.texture);
+        compositeProg.use()
+          .f('uRes', cw, ch)
+          .f('uTime', time)
+          .f('uU', uAct)
+          .f('uPointer', ptr.x, ptr.y)
+          .i('uA', 0)
+          .i('uB', 1)
+          .f('uK', k)
+          .f('uDir', dir);
+        glr.draw(null, cw, ch);
+
+        if (k >= 1) prev = -1;
+      } else {
+        renderAct(acts[active], targetA, sw, sh, time, uAct);
+        glr.bindTexture(0, targetA.texture);
+        glr.bindTexture(1, targetA.texture);
+        compositeProg.use()
+          .f('uRes', cw, ch)
+          .f('uTime', time)
+          .f('uU', uAct)
+          .f('uPointer', ptr.x, ptr.y)
+          .i('uA', 0)
+          .i('uB', 1)
+          .f('uK', 0)
+          .f('uDir', 1);
+        glr.draw(null, cw, ch);
+      }
 
       if (!firstDone) {
         firstDone = true;
         story.dataset.gl = 'on';
+        document.documentElement.dataset.storySnap = '';
         precompileNext();
       }
     } catch (err) {
@@ -341,8 +416,10 @@ export function initStory(reduced) {
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(entries => {
       inView = entries[0].isIntersecting;
+      if (inView) story.dataset.inView = '';
+      else delete story.dataset.inView;
       sync();
-    }, { threshold: 0 }).observe(story);
+    }, { rootMargin: '-80px 0px 0px 0px', threshold: 0 }).observe(story);
   }
   document.addEventListener('visibilitychange', sync);
   reduced.addEventListener('change', () => { if (reduced.matches) off(); });
